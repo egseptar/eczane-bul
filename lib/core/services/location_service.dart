@@ -9,10 +9,6 @@ class LocationService {
   static final LocationService _instance = LocationService._();
   static LocationService get instance => _instance;
 
-  // İstanbul Kadıköy - varsayılan konum (izin verilmezse kullanılır)
-  static const double defaultLat = 40.9903;
-  static const double defaultLng = 29.0221;
-
   // ─────────────────────────────────────────
   //  İzin Kontrolü
   // ─────────────────────────────────────────
@@ -53,33 +49,26 @@ class LocationService {
   // ─────────────────────────────────────────
 
   /// Kullanıcının anlık konumunu döndürür.
-  /// İzin verilmezse varsayılan konumu (Kadıköy, İstanbul) döndürür.
-  Future<Position> getCurrentPosition({bool useDefault = true}) async {
-    try {
+  Future<Position> getCurrentPosition({bool requestPermission = true}) async {
+    if (requestPermission) {
       await checkAndRequestPermission();
-
-      return await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 10),
-      );
-    } catch (_) {
-      if (useDefault) {
-        // Varsayılan konum döndür
-        return Position(
-          latitude: defaultLat,
-          longitude: defaultLng,
-          timestamp: DateTime.now(),
-          accuracy: 0,
-          altitude: 0,
-          altitudeAccuracy: 0,
-          heading: 0,
-          headingAccuracy: 0,
-          speed: 0,
-          speedAccuracy: 0,
-        );
+    } else {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
+        throw const LocationPermissionDeniedException('Konum izni yok.');
       }
-      rethrow;
     }
+    return Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+      timeLimit: const Duration(seconds: 10),
+    );
+  }
+
+  Future<Location> districtCenter(String city, String district) async {
+    final matches = await locationFromAddress('$district, $city, Türkiye')
+        .timeout(const Duration(seconds: 8));
+    return matches.first;
   }
 
   // ─────────────────────────────────────────
@@ -144,25 +133,24 @@ class LocationService {
       // Sokak adı
       final street =
           (p.thoroughfare?.isNotEmpty == true) ? p.thoroughfare! : '';
-      // Mahalle
-      final district = p.subLocality?.isNotEmpty == true
-          ? p.subLocality!
-          : (p.locality ?? '');
-      // İlçe / şehir
-      final city = p.administrativeArea ?? p.locality ?? '';
+      final district = p.subAdministrativeArea ?? '';
+      final city = p.administrativeArea ?? '';
 
       final shortAddress = [
+        if (p.subLocality?.isNotEmpty == true) p.subLocality!,
         if (district.isNotEmpty) district,
         if (street.isNotEmpty) '$street $streetNumber'.trim(),
       ].join(', ');
 
       final fullAddress = [
         if (street.isNotEmpty) '$street $streetNumber'.trim(),
+        if (p.subLocality?.isNotEmpty == true) p.subLocality!,
         if (district.isNotEmpty) district,
         if (city.isNotEmpty) city,
       ].join(', ');
 
       return AddressResult(
+        isUnknown: fullAddress.isEmpty,
         shortAddress: shortAddress.isNotEmpty ? shortAddress : fullAddress,
         fullAddress: fullAddress.isNotEmpty ? fullAddress : 'Adres alınamadı',
         district: district,
@@ -245,7 +233,7 @@ class AddressResult {
   /// Koordinat bilgisi varsa "41.0082° K, 28.9784° D" formatında göster.
   String get coordinateText {
     if (latitude == null || longitude == null) return '';
-    return '${latitude!.toStringAsFixed(4)}° K, '
-        '${longitude!.toStringAsFixed(4)}° D';
+    return '${latitude!.abs().toStringAsFixed(4)}° ${latitude! < 0 ? 'G' : 'K'}, '
+        '${longitude!.abs().toStringAsFixed(4)}° ${longitude! < 0 ? 'B' : 'D'}';
   }
 }

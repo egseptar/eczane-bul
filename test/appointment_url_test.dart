@@ -1,8 +1,19 @@
+import 'package:eczane_bul/features/common/widgets/appointment.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eczane_bul/core/services/places_service.dart';
 import 'package:eczane_bul/models/place_model.dart';
 
 void main() {
+  test('Randevu hedefinin türünü doğru gösterir', () {
+    Appointment? link(String name) => Appointment.forPlace(
+      PlaceModel.fromJson({'name': name}, PlaceType.hospital),
+    );
+    expect(link('Memorial Hastanesi')?.label, 'Randevu al');
+    expect(link('Lokman Hekim')?.label, 'Kurum sitesi');
+    expect(link('Akhisar Devlet Hastanesi')?.label, 'MHRS');
+    expect(link('Silivri Devlet Hastanesi')?.label, 'MHRS');
+    expect(link('Silivri Devlet Hastanesi')?.uri.host, 'mhrs.gov.tr');
+  });
   group('PlacesService.resolveAppointmentUrl Tests', () {
     test('Non-hospital places return null', () {
       expect(

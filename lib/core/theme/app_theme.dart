@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 class AppTheme {
   AppTheme._();
-
-  static final ValueNotifier<ThemeMode> themeNotifier =
-      ValueNotifier(ThemeMode.light);
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -23,7 +19,7 @@ class AppTheme {
         brightness: Brightness.light,
       ),
       scaffoldBackgroundColor: const Color(0xFFF5F7FA),
-      textTheme: GoogleFonts.interTextTheme(),
+      fontFamily: 'Source Sans 3',
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -32,7 +28,7 @@ class AppTheme {
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
         ),
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: const Color(0xFF1A1F36),
@@ -56,7 +52,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(fontFamily: 'Source Sans 3',
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -70,7 +66,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(fontFamily: 'Source Sans 3',
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -92,7 +88,7 @@ class AppTheme {
           borderSide: const BorderSide(color: AppColors.primaryBlue, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        hintStyle: GoogleFonts.inter(
+        hintStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 14,
           color: const Color(0xFF9CA3AF),
         ),
@@ -100,7 +96,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: const Color(0xFFFFFFFF),
         selectedColor: AppColors.primaryBlue,
-        labelStyle: GoogleFonts.inter(
+        labelStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 13,
           fontWeight: FontWeight.w500,
         ),
@@ -123,7 +119,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: const Color(0xFF1A1F36),
-        contentTextStyle: GoogleFonts.inter(
+        contentTextStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 14,
           color: Colors.white,
         ),
@@ -148,7 +144,7 @@ class AppTheme {
         brightness: Brightness.dark,
       ),
       scaffoldBackgroundColor: const Color(0xFF121824),
-      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
+      fontFamily: 'Source Sans 3',
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -157,7 +153,7 @@ class AppTheme {
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
         ),
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: const Color(0xFFF3F4F6),
@@ -181,7 +177,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(fontFamily: 'Source Sans 3',
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -195,7 +191,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(fontFamily: 'Source Sans 3',
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -217,7 +213,7 @@ class AppTheme {
           borderSide: const BorderSide(color: AppColors.primaryBlue, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        hintStyle: GoogleFonts.inter(
+        hintStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 14,
           color: const Color(0xFF6B7280),
         ),
@@ -225,7 +221,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: const Color(0xFF1E2638),
         selectedColor: AppColors.primaryBlue,
-        labelStyle: GoogleFonts.inter(
+        labelStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 13,
           fontWeight: FontWeight.w500,
         ),
@@ -248,7 +244,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: const Color(0xFF1E2638),
-        contentTextStyle: GoogleFonts.inter(
+        contentTextStyle: TextStyle(fontFamily: 'Source Sans 3',
           fontSize: 14,
           color: const Color(0xFFF3F4F6),
         ),

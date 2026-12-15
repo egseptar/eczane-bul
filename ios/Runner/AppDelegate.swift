@@ -8,7 +8,9 @@ import GoogleMaps
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GMSServices.provideAPIKey("AIzaSyC3FadTCaMeWDCFocu0ihbIIRHhCT7UQoQ")
+    if let key = Bundle.main.object(forInfoDictionaryKey: "com.google.android.geo.API_KEY") as? String, !key.isEmpty {
+      GMSServices.provideAPIKey(key)
+    }
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

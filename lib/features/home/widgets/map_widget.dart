@@ -3,21 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/services/location_service.dart';
+
 import '../../../models/place_model.dart';
 
-import '../../../core/theme/app_theme.dart';
 
 /// Gerçek Google Maps haritasını, kullanıcı konumunu ve
 /// eczane/hastane pinlerini gösteren widget.
 class MapWidget extends StatefulWidget {
   final List<PlaceModel> places;
+  final double userLat, userLng;
+  final bool manual;
   final Function(PlaceModel)? onMarkerTap;
   final VoidCallback? onExpand;
 
   const MapWidget({
     super.key,
-    required this.places,
+    required this.places, required this.userLat, required this.userLng, required this.manual,
     this.onMarkerTap,
     this.onExpand,
   });
@@ -28,30 +29,16 @@ class MapWidget extends StatefulWidget {
 
 class _MapWidgetState extends State<MapWidget> {
   final Completer<GoogleMapController> _controller = Completer();
-  GoogleMapController? _mapController;
 
-  LatLng _userPosition = const LatLng(
-    LocationService.defaultLat,
-    LocationService.defaultLng,
-  );
-
-  bool _locationLoaded = false;
-  bool _locationError = false;
-
+  LatLng get _userPosition => LatLng(widget.userLat, widget.userLng);
   Set<Marker> _markers = {};
 
   @override
   void initState() {
     super.initState();
-    _initLocation();
-    AppTheme.themeNotifier.addListener(_applyMapStyle);
+    _buildMarkers();
   }
 
-  @override
-  void dispose() {
-    AppTheme.themeNotifier.removeListener(_applyMapStyle);
-    super.dispose();
-  }
 
   @override
   void didUpdateWidget(MapWidget oldWidget) {
@@ -62,57 +49,14 @@ class _MapWidgetState extends State<MapWidget> {
   }
 
   // ─────────────────────────────────────────
-  //  Konum başlatma
-  // ─────────────────────────────────────────
-
-  Future<void> _initLocation() async {
-    try {
-      final position = await LocationService.instance.getCurrentPosition();
-      if (mounted) {
-        setState(() {
-          _userPosition = LatLng(position.latitude, position.longitude);
-          _locationLoaded = true;
-        });
-        _buildMarkers();
-        _animateCameraToUser();
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _locationError = true;
-          _locationLoaded = true;
-        });
-        _buildMarkers();
-      }
-    }
-  }
-
-  // ─────────────────────────────────────────
-  //  Marker oluşturma
-  // ─────────────────────────────────────────
-
   void _buildMarkers() {
     final markers = <Marker>{};
-
-    // Kullanıcı konumu — mavi pin
-    markers.add(
-      Marker(
-        markerId: const MarkerId('user_location'),
-        position: _userPosition,
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-        infoWindow: const InfoWindow(
-          title: 'Konumunuz',
-          snippet: 'Şu an buradasınız',
-        ),
-        zIndexInt: 10,
-      ),
-    );
 
     // Eczane ve hastane pinleri
     for (final place in widget.places) {
       final isPharmacy = place.isPharmacy;
       final hue = isPharmacy
-          ? BitmapDescriptor.hueRed
+          ? (place.isOnDuty ? BitmapDescriptor.hueRed : BitmapDescriptor.hueGreen)
           : BitmapDescriptor.hueCyan;
 
       markers.add(
@@ -129,7 +73,7 @@ class _MapWidgetState extends State<MapWidget> {
       );
     }
 
-    setState(() => _markers = markers);
+    _markers = markers;
   }
 
   Future<void> _animateCameraToUser() async {
@@ -166,62 +110,22 @@ class _MapWidgetState extends State<MapWidget> {
           children: [
             // Google Map
             GoogleMap(
+              style: Theme.of(context).brightness == Brightness.dark ? _darkMapStyle : null,
               initialCameraPosition: CameraPosition(
                 target: _userPosition,
                 zoom: 14.5,
               ),
               onMapCreated: (controller) {
                 _controller.complete(controller);
-                _mapController = controller;
-                _applyMapStyle();
               },
               markers: _markers,
-              myLocationEnabled: true,
+              myLocationEnabled: !widget.manual,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: false,
               mapToolbarEnabled: false,
               compassEnabled: false,
               liteModeEnabled: false,
             ),
-
-            // Konum yüklenirken spinner
-            if (!_locationLoaded)
-              Container(
-                color: AppColors.mapBackground.withValues(alpha: 0.7),
-                child: const Center(
-                  child: CircularProgressIndicator(),
-                ),
-              ),
-
-            // Konum hatası rozeti
-            if (_locationError)
-              Positioned(
-                top: 10,
-                left: 12,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.warningOrange,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.location_off_rounded,
-                          color: Colors.white, size: 12),
-                      const SizedBox(width: 5),
-                      Text(
-                        'Konum alınamadı',
-                        style: AppTextStyles.caption.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
 
             // Alt overlay — bilgi çubuğu
             Positioned(
@@ -258,7 +162,7 @@ class _MapWidgetState extends State<MapWidget> {
                             width: 8,
                             height: 8,
                             decoration: BoxDecoration(
-                              color: _locationError
+                              color: widget.manual
                                   ? AppColors.warningOrange
                                   : AppColors.openGreen,
                               shape: BoxShape.circle,
@@ -266,8 +170,8 @@ class _MapWidgetState extends State<MapWidget> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            _locationError
-                                ? 'Varsayılan konum'
+                            widget.manual
+                                ? 'İlçe merkezi'
                                 : 'Konumunuz belirlendi',
                             style: AppTextStyles.labelSmall.copyWith(
                               color: AppColors.textPrimary,
@@ -341,20 +245,6 @@ class _MapWidgetState extends State<MapWidget> {
         ),
       ),
     );
-  }
-
-  Future<void> _applyMapStyle() async {
-    final controller = _mapController;
-    if (controller == null) return;
-
-    try {
-      final isDark = AppTheme.themeNotifier.value == ThemeMode.dark;
-      if (isDark) {
-        await controller.setMapStyle(_darkMapStyle);
-      } else {
-        await controller.setMapStyle(null);
-      }
-    } catch (_) {}
   }
 
   static const String _darkMapStyle = '''

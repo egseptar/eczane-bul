@@ -4,14 +4,6 @@ import '../../models/place_model.dart';
 import '../constants/api_constants.dart';
 
 /// Türkiye geneli nöbetçi eczane verisi sunan REST API'larla iletişim kurar.
-///
-/// Desteklenen API formatları:
-///   - NosyAPI  : https://nosyapi.com/apiv2/service/pharmacies-on-duty
-///   - CollectAPI: https://api.collectapi.com/health/dutyPharmacy
-///   - İlgili il/ilçe belediyelerinin açık JSON uç noktaları
-///
-/// API anahtarı [ApiConstants.nosyApiKey] veya [ApiConstants.collectApiKey]
-/// ile sağlanır. Anahtar eksikse fallback dummy data devreye girer.
 class DutyPharmacyService {
   DutyPharmacyService._();
   static final DutyPharmacyService _instance = DutyPharmacyService._();
@@ -29,23 +21,10 @@ class DutyPharmacyService {
     required String city,
     String district = '',
   }) async {
-    // 1. NosyAPI'yı dene
-    if (ApiConstants.nosyApiKey.isNotEmpty &&
-        ApiConstants.nosyApiKey != 'YOUR_NOSY_API_KEY') {
-      final result = await _fetchFromNosyApi(city: city, district: district);
-      if (result.isNotEmpty) return result;
-    }
-
-    // 2. CollectAPI'yı dene
-    if (ApiConstants.collectApiKey.isNotEmpty &&
-        ApiConstants.collectApiKey != 'YOUR_COLLECT_API_KEY') {
-      final result =
-          await _fetchFromCollectApi(city: city, district: district);
-      if (result.isNotEmpty) return result;
-    }
-
-    // 3. Hiçbir API çalışmadı — boş liste döndür (caller fallback yapar)
-    return [];
+    if (!ApiConstants.configured || city.trim().isEmpty || district.trim().isEmpty) return [];
+    final result = await _fetchFromNosyApi(city: city, district: district);
+    if (result.isNotEmpty) return result;
+    return _fetchFromCollectApi(city: city, district: district);
   }
 
   // ─────────────────────────────────────────
@@ -58,16 +37,15 @@ class DutyPharmacyService {
     String district = '',
   }) async {
     try {
-      final uri = Uri.parse(ApiConstants.nosyApiPharmacyUrl).replace(
+      final uri = Uri.parse(ApiConstants.endpoint('nosy')).replace(
         queryParameters: {
           'city': city,
           if (district.isNotEmpty) 'district': district,
-          'apikey': ApiConstants.nosyApiKey,
         },
       );
 
       final response = await _client
-          .get(uri, headers: {'Content-Type': 'application/json'})
+          .get(uri)
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
@@ -77,6 +55,7 @@ class DutyPharmacyService {
         return results
             .whereType<Map<String, dynamic>>()
             .map(_mapNosyToPlaceModel)
+            .where((place) => place.hasCoordinates)
             .toList();
       }
     } catch (_) {
@@ -91,8 +70,8 @@ class DutyPharmacyService {
     final phoneStr = (json['phone'] ?? json['telefon'] ?? json['phone_number'] ?? json['tel'])?.toString().trim() ?? '';
 
     return PlaceModel(
-      id: 'nosy_${json['id'] ?? json['eczaneId'] ?? _hashString(json['name']?.toString() ?? '')}',
-      name: json['name']?.toString() ?? json['eczaneAdi']?.toString() ?? 'Eczane',
+      id: 'nosy_${json['id'] ?? json['eczaneId'] ?? _hashString('${json['name'] ?? json['pharmacyName']}-$lat-$lng')}',
+      name: json['pharmacyName']?.toString() ?? json['name']?.toString() ?? json['eczaneAdi']?.toString() ?? 'Eczane',
       type: PlaceType.pharmacy,
       rating: _parseDouble(json['rating']) ?? 0.0,
       reviewsCount: (json['ratingCount'] as int?) ?? 0,
@@ -103,14 +82,14 @@ class DutyPharmacyService {
         json['city'] ?? json['il'],
       ].whereType<String>().where((s) => s.isNotEmpty).join(', '),
       phone: phoneStr,
-      isOpen: true,
+      isOpen: null,
       isOnDuty: true,
       branches: const [],
-      tags: const ['Nöbetçi', '24 Saat'],
+      tags: const ['Nöbetçi'],
       reviews: const [],
-      latitude: lat ?? 41.0,
-      longitude: lng ?? 29.0,
-      workingHours: '24 Saat Açık',
+      latitude: lat ?? double.nan,
+      longitude: lng ?? double.nan,
+      workingHours: 'Nöbet saatlerini telefonla teyit edin',
       dutyEndTime: json['dutyEnd']?.toString() ?? json['nobetBitis']?.toString(),
     );
   }
@@ -125,46 +104,25 @@ class DutyPharmacyService {
     String district = '',
   }) async {
     try {
-      final key = ApiConstants.collectApiKey.trim();
-      final authHeader = key.startsWith('apikey ') ? key : 'apikey $key';
-
       final queryParams = <String, String>{
         'il': city,
-        if (district.isNotEmpty && district != city) 'ilce': district,
+        'ilce': district,
       };
 
-      var uri = Uri.parse(ApiConstants.collectApiPharmacyUrl).replace(
+      final uri = Uri.parse(ApiConstants.endpoint('collect')).replace(
         queryParameters: queryParams,
       );
 
-      var response = await _client.get(uri, headers: {
-        'content-type': 'application/json',
-        'authorization': authHeader,
-      }).timeout(const Duration(seconds: 10));
+      final response = await _client.get(uri).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body) as Map<String, dynamic>;
-        var results = (data['result'] ?? []) as List<dynamic>;
-
-        // Eğer ilçe ile sonuç çıkmadıysa tüm şehri dene
-        if (results.isEmpty && queryParams.containsKey('ilce')) {
-          uri = Uri.parse(ApiConstants.collectApiPharmacyUrl).replace(
-            queryParameters: {'il': city},
-          );
-          response = await _client.get(uri, headers: {
-            'content-type': 'application/json',
-            'authorization': authHeader,
-          }).timeout(const Duration(seconds: 10));
-
-          if (response.statusCode == 200) {
-            final dataCity = json.decode(response.body) as Map<String, dynamic>;
-            results = (dataCity['result'] ?? []) as List<dynamic>;
-          }
-        }
+        final results = (data['result'] ?? []) as List<dynamic>;
 
         return results
             .whereType<Map<String, dynamic>>()
             .map(_mapCollectToPlaceModel)
+            .where((place) => place.hasCoordinates)
             .toList();
       }
     } catch (_) {
@@ -190,7 +148,7 @@ class DutyPharmacyService {
     final phoneStr = (json['phone'] ?? json['telefon'] ?? json['phone_number'] ?? json['tel'])?.toString().trim() ?? '';
 
     return PlaceModel(
-      id: 'collect_${_hashString(json['name']?.toString() ?? '')}',
+      id: 'collect_${_hashString('${json['name'] ?? json['pharmacyName']}-$lat-$lng')}',
       name: json['name']?.toString() ?? 'Nöbetçi Eczane',
       type: PlaceType.pharmacy,
       rating: 0.0,
@@ -198,14 +156,14 @@ class DutyPharmacyService {
       distanceKm: 0.0,
       address: json['address']?.toString() ?? json['adres']?.toString() ?? '',
       phone: phoneStr,
-      isOpen: true,
+      isOpen: null,
       isOnDuty: true,
       branches: const [],
-      tags: const ['Nöbetçi', '24 Saat'],
+      tags: const ['Nöbetçi'],
       reviews: const [],
-      latitude: lat ?? 41.0,
-      longitude: lng ?? 29.0,
-      workingHours: '24 Saat Açık',
+      latitude: lat ?? double.nan,
+      longitude: lng ?? double.nan,
+      workingHours: 'Nöbet saatlerini telefonla teyit edin',
     );
   }
 

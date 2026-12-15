@@ -1,3 +1,4 @@
+import '../../common/widgets/health_icon.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -32,8 +33,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       secondaryColor: const Color(0xFF00897B),
     ),
     OnboardingItem(
-      title: 'Akıllı Yönlendirme ve Randevu',
-      subtitle: 'Şikayetinizi seçin, uygun hastaneyi bulup anında e-randevunuzu alın.',
+      title: 'Şikâyet rehberi ve randevu',
+      subtitle: 'Yakındaki hastaneleri inceleyin. Branş bilgisini hastaneden teyit edin.',
       icon: Icons.health_and_safety_rounded,
       accentColor: AppColors.symptomActive,
       secondaryColor: AppColors.primaryBlue,
@@ -88,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'SağlıkSync',
+                    'Cepte Sağlık',
                     style: AppTextStyles.headlineSmall.copyWith(
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.2,
@@ -150,7 +151,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   ),
                                 ],
                               ),
-                              child: Icon(
+                              child: item.icon == Icons.local_pharmacy_rounded
+                                  ? const Center(child: HealthIcon(pharmacy:true,color:Colors.white,size:56))
+                                  : Icon(
                                 item.icon,
                                 size: 56,
                                 color: Colors.white,

@@ -21,7 +21,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
   }
 
   void _loadAd() {
-    if (kIsWeb) return;
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
 
     final String adUnitId = Platform.isAndroid
         ? 'ca-app-pub-3940256099942544/6300978111'

@@ -48,8 +48,8 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
+              color: AppColors.surface.withValues(alpha:.72),
+              borderRadius: BorderRadius.circular(26),
               boxShadow: [
                 BoxShadow(
                   color: _hasFocus
@@ -75,6 +75,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
                     onChanged: widget.onChanged,
                     style: AppTextStyles.bodyMedium,
                     decoration: InputDecoration(
+                      filled:false,
                       hintText: 'Eczane veya hastane ara...',
                       hintStyle: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.textTertiary,
@@ -113,8 +114,8 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        GestureDetector(
+        if (widget.onFilterTap != null) const SizedBox(width: 10),
+        if (widget.onFilterTap != null) GestureDetector(
           onTap: widget.onFilterTap,
           child: Container(
             width: 48,

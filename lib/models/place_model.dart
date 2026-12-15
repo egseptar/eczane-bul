@@ -12,7 +12,13 @@ class PlaceModel {
   final double distanceKm;
   final String address;
   final String phone;
-  final bool isOpen;
+  final bool? isOpen;
+  String get statusLabel => isOnDuty ? 'NÖBETÇİ' : switch (isOpen) {
+    true => 'AÇIK', false => 'KAPALI', null => 'BİLGİ YOK',
+  };
+
+  bool get hasCoordinates => latitude.abs() <= 90 && longitude.abs() <= 180 &&
+      (latitude != 0 || longitude != 0);
   final bool isOnDuty; // Nöbetçi mi?
   final List<String> branches; // Uzmanlık alanları / branşlar
   final List<String> tags; // Öne çıkan özellikler
@@ -54,19 +60,15 @@ class PlaceModel {
   factory PlaceModel.fromJson(Map<String, dynamic> json, PlaceType type) {
     final geometryLocation =
         json['geometry']?['location'] as Map<String, dynamic>?;
-    final lat = (geometryLocation?['lat'] as num?)?.toDouble() ??
-        (json['lat'] as num?)?.toDouble() ??
-        (json['latitude'] as num?)?.toDouble() ??
-        double.tryParse(json['lat']?.toString() ?? '') ??
-        0.0;
-    final lng = (geometryLocation?['lng'] as num?)?.toDouble() ??
-        (json['lng'] as num?)?.toDouble() ??
-        (json['longitude'] as num?)?.toDouble() ??
-        double.tryParse(json['lng']?.toString() ?? '') ??
-        0.0;
+    double coordinate(String key, String alternative) {
+      final value = geometryLocation?[key] ?? json[key] ?? json[alternative];
+      return double.tryParse(value?.toString() ?? '') ?? double.nan;
+    }
+    final lat = coordinate('lat', 'latitude');
+    final lng = coordinate('lng', 'longitude');
 
     final openingHours = json['opening_hours'] as Map<String, dynamic>?;
-    final isOpen = openingHours?['open_now'] as bool? ?? true;
+    final isOpen = openingHours?['open_now'] as bool?;
 
     final name = (json['name'] as String?)?.trim() ?? 'Sağlık Kuruluşu';
     final address =
@@ -95,14 +97,13 @@ class PlaceModel {
               ?.toString() ??
           '',
       isOpen: isOpen,
-      isOnDuty: type == PlaceType.pharmacy && isOpen,
       branches: const [],
-      tags: const [],
+      tags: [if (isOpen == true) 'Açık', if (rating >= 4.5) 'Yüksek Puan'],
       emergencyTags: const [],
       reviews: const [],
       latitude: lat,
       longitude: lng,
-      workingHours: isOpen ? 'Açık (24 Saat)' : 'Kapalı',
+      workingHours: isOpen == null ? null : (isOpen ? 'Açık' : 'Kapalı'),
       appointmentUrl: appointmentUrl,
     );
   }
@@ -112,6 +113,7 @@ class PlaceModel {
   bool get isClinic => type == PlaceType.clinic;
 
   String get distanceText {
+    if (!distanceKm.isFinite) return '—';
     if (distanceKm < 1) {
       return '${(distanceKm * 1000).toInt()} m';
     }

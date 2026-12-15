@@ -52,3 +52,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+android/.gradle/
+android/gradlew
+android/gradlew.bat
+android/gradle/wrapper/gradle-wrapper.jar
+ios/Flutter/Maps.xcconfig
+server/.dev.vars*
+server/.wrangler/
+.env

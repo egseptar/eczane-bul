@@ -6,33 +6,16 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/services/location_service.dart';
 
 /// 112 Acil Çağrı onay kartı.
-///
-/// [userLat] / [userLng] mevcut konuma göre açık adresi çözer.
-/// Kullanıcı "Aramayı Başlat" butonuna basmadan numara çevrilmez.
 class EmergencyBottomSheet extends StatefulWidget {
-  final double? userLat;
-  final double? userLng;
+  const EmergencyBottomSheet({super.key, this.resolveAddress});
+  final Future<AddressResult> Function()? resolveAddress;
 
-  const EmergencyBottomSheet({
-    super.key,
-    this.userLat,
-    this.userLng,
-  });
-
-  /// [showModalBottomSheet] yardımcısı — doğrudan çağırın.
-  static Future<void> show(
-    BuildContext context, {
-    double? userLat,
-    double? userLng,
-  }) {
-    return showModalBottomSheet(
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => EmergencyBottomSheet(
-        userLat: userLat,
-        userLng: userLng,
-      ),
+      builder: (_) => const EmergencyBottomSheet(),
     );
   }
 
@@ -74,11 +57,19 @@ class _EmergencyBottomSheetState extends State<EmergencyBottomSheet>
   // ─────────────────────────────────────────
 
   Future<void> _resolveAddress() async {
-    final lat = widget.userLat ?? LocationService.defaultLat;
-    final lng = widget.userLng ?? LocationService.defaultLng;
-
-    final result = await LocationService.instance
-        .getAddressFromCoordinates(lat, lng);
+    AddressResult result;
+    try {
+      if (widget.resolveAddress != null) {
+        result = await widget.resolveAddress!();
+      } else {
+        // Arama merkezi acil çağrıda kullanılmaz. İzin istemek aramayı geciktirmesin.
+        final location = LocationService.instance;
+        final position = await location.getCurrentPosition(requestPermission: false);
+        result = await location.getAddressFromCoordinates(position.latitude, position.longitude);
+      }
+    } catch (_) {
+      result = AddressResult.unknown();
+    }
 
     if (mounted) {
       setState(() {
@@ -98,27 +89,21 @@ class _EmergencyBottomSheetState extends State<EmergencyBottomSheet>
 
     final uri = Uri(scheme: 'tel', path: '112');
     try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text(
-                  'Bu cihazda telefon araması desteklenmiyor.'),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              backgroundColor: AppColors.emergencyRed,
-            ),
-          );
-        }
+      if (await launchUrl(uri)) {
+        if (mounted) Navigator.pop(context);
+        return;
       }
+    } catch (_) {
+      // Telefon uygulamasına geçilemedi.
     } finally {
       if (mounted) setState(() => _calling = false);
-      if (mounted) Navigator.pop(context);
+    }
+    if (mounted) {
+      setState(() => _callFailed = true);
     }
   }
+
+  bool _callFailed = false;
 
   // ─────────────────────────────────────────
   //  Build
@@ -133,7 +118,7 @@ class _EmergencyBottomSheetState extends State<EmergencyBottomSheet>
         color: AppColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       ),
-      child: Column(
+      child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           // ── Tutma çubuğu ──
@@ -159,9 +144,10 @@ class _EmergencyBottomSheetState extends State<EmergencyBottomSheet>
           const Divider(height: 1, thickness: 1),
 
           // ── Butonlar ──
+          if (_callFailed) const Text('Arama ekranı açılamadı. Telefonunuzdan 112’yi arayın.'),
           _buildActions(bottomPadding),
         ],
-      ),
+      )),
     );
   }
 
@@ -244,7 +230,7 @@ class _EmergencyBottomSheetState extends State<EmergencyBottomSheet>
                   size: 16, color: AppColors.emergencyRed),
               const SizedBox(width: 6),
               Text(
-                'Mevcut Konumunuz',
+                'Yaklaşık konum • Adresi teyit edin',
                 style: AppTextStyles.labelSmall.copyWith(
                   color: AppColors.textTertiary,
                   fontWeight: FontWeight.w600,

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'app_theme.dart';
+
 
 class AppColors {
   AppColors._();
 
-  static bool get isDark => AppTheme.themeNotifier.value == ThemeMode.dark;
+  static bool get isDark => WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
 
   // Primary Medical Blues
   static const Color primaryBlue = Color(0xFF1565C0);
@@ -37,7 +37,7 @@ class AppColors {
 
   static Color get textPrimary => isDark ? const Color(0xFFF3F4F6) : const Color(0xFF1A1F36);
   static Color get textSecondary => isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
-  static Color get textTertiary => isDark ? const Color(0xFF6B7280) : const Color(0xFF9CA3AF);
+  static Color get textTertiary => isDark ? const Color(0xFFABB8CA) : const Color(0xFF617187);
   static const Color textInverse = Color(0xFFFFFFFF);
 
   static Color get divider => isDark ? const Color(0xFF2E3A52) : const Color(0xFFE5E7EB);

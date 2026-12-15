@@ -1,3 +1,5 @@
+import '../../common/widgets/appointment.dart';
+import '../../common/widgets/health_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -5,6 +7,8 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../models/place_model.dart';
+import '../../../core/services/places_service.dart';
+import '../../../core/constants/api_constants.dart';
 import '../widgets/review_card_widget.dart';
 import '../widgets/info_row_widget.dart';
 import '../../common/widgets/ad_banner_widget.dart';
@@ -35,6 +39,7 @@ class _DetailScreenState extends State<DetailScreen>
       curve: Curves.easeOut,
     );
     _animController.forward();
+    _loadPhone();
   }
 
   @override
@@ -43,7 +48,18 @@ class _DetailScreenState extends State<DetailScreen>
     super.dispose();
   }
 
-  PlaceModel get place => widget.place;
+  String? _phone;
+  PlaceModel get place => _phone == null ? widget.place : widget.place.copyWith(phone: _phone);
+
+  Future<void> _loadPhone() async {
+    final item = widget.place;
+    if (!ApiConstants.configured || item.isOnDuty || item.phone.isNotEmpty ||
+        item.id.startsWith('place_')) return;
+    final details = await PlacesService.instance.getPlaceDetails(item.id);
+    if (mounted && details != null && details.phone.isNotEmpty) {
+      setState(() => _phone = details.phone);
+    }
+  }
 
   Future<void> _callPlace() async {
     HapticFeedback.lightImpact();
@@ -99,51 +115,6 @@ class _DetailScreenState extends State<DetailScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Yol tarifi açılırken bir hata oluştu.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _openAppointmentUrl() async {
-    HapticFeedback.lightImpact();
-    final url = place.appointmentUrl;
-    if (url == null || url.isEmpty) return;
-
-    final uri = Uri.parse(url);
-    try {
-      // 1. İlk olarak yerel uygulamayı (MHRS / Hastane App) açmaya çalışır
-      bool nativeAppLaunched = false;
-      try {
-        nativeAppLaunched = await launchUrl(
-          uri,
-          mode: LaunchMode.externalNonBrowserApplication,
-        );
-      } catch (_) {
-        nativeAppLaunched = false;
-      }
-
-      // 2. Eğer yerel uygulama yüklü değilse veya açılamadıysa, tarayıcıda aç (Fallback)
-      if (!nativeAppLaunched) {
-        final webLaunched = await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
-        if (!webLaunched && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Randevu adresi açılamadı.'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Bağlantı açılırken bir hata oluştu.'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -261,7 +232,9 @@ class _DetailScreenState extends State<DetailScreen>
   Widget _buildHeroHeader() {
     final isPharmacy = place.isPharmacy;
     final gradient =
-        isPharmacy ? AppColors.pharmacyGradient : AppColors.primaryGradient;
+        LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+          colors:isPharmacy?const [Color(0xff793347),Color(0xffb64554)]:
+          const [Color(0xff153c5e),Color(0xff197785)]);
 
     return Container(
       decoration: BoxDecoration(gradient: gradient),
@@ -280,10 +253,8 @@ class _DetailScreenState extends State<DetailScreen>
                     color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Icon(
-                    isPharmacy
-                        ? Icons.local_pharmacy_rounded
-                        : Icons.local_hospital_rounded,
+                  child: HealthIcon(
+                    pharmacy:isPharmacy,duty:place.isOnDuty,
                     color: Colors.white,
                     size: 42,
                   ),
@@ -320,7 +291,7 @@ class _DetailScreenState extends State<DetailScreen>
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: (place.isOpen
+                      color: (place.isOpen == true
                               ? AppColors.openGreen
                               : AppColors.closedRed)
                           .withValues(alpha: 0.25),
@@ -336,7 +307,7 @@ class _DetailScreenState extends State<DetailScreen>
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: place.isOpen
+                            color: place.isOpen == true
                                 ? Colors.greenAccent
                                 : Colors.redAccent,
                             shape: BoxShape.circle,
@@ -344,7 +315,7 @@ class _DetailScreenState extends State<DetailScreen>
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          place.isOpen ? 'AÇIK' : 'KAPALI',
+                          place.statusLabel,
                           style: AppTextStyles.caption.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
@@ -538,7 +509,7 @@ class _DetailScreenState extends State<DetailScreen>
             InfoRowWidget(
               icon: Icons.phone_rounded,
               label: 'TELEFON',
-              value: place.phone,
+              value: place.phone.isEmpty ? 'Telefon bilgisi yok' : place.phone,
               iconColor: AppColors.green,
               valueColor: AppColors.green,
             ),
@@ -548,7 +519,7 @@ class _DetailScreenState extends State<DetailScreen>
               label: 'ÇALIŞMA SAATLERİ',
               value: place.workingHours ?? 'Bilinmiyor',
               isHighlighted: place.isOnDuty,
-              iconColor: place.isOpen ? AppColors.openGreen : AppColors.closedRed,
+              iconColor: place.isOpen == true ? AppColors.openGreen : AppColors.closedRed,
             ),
             const SizedBox(height: 8),
             InfoRowWidget(
@@ -734,7 +705,8 @@ class _DetailScreenState extends State<DetailScreen>
   }
 
   Widget _buildBottomActions() {
-    final hasAppointment = place.appointmentUrl != null && place.appointmentUrl!.isNotEmpty;
+    final appointment=Appointment.forPlace(place);
+    final hasAppointment=appointment!=null;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -784,14 +756,14 @@ class _DetailScreenState extends State<DetailScreen>
           const SizedBox(width: 8),
 
           // E-Randevu Butonu (yalnızca randevu adresi varsa)
-          if (hasAppointment) ...[
+          if (appointment!=null) ...[
             Expanded(
               child: ElevatedButton.icon(
-                onPressed: _openAppointmentUrl,
+                onPressed: ()=>appointment.open(context),
                 icon: const Icon(Icons.calendar_month_rounded, size: 17),
-                label: const FittedBox(
+                label: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('E-Randevu'),
+                  child: Text(appointment.label),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryBlue,

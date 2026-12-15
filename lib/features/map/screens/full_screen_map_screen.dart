@@ -1,10 +1,10 @@
+import '../../common/widgets/health_icon.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/services/location_service.dart';
+
 import '../../../models/place_model.dart';
 import '../../detail/screens/detail_screen.dart';
 
@@ -14,14 +14,15 @@ import '../../detail/screens/detail_screen.dart';
 /// Kurumsal ve sade bir arayüze sahiptir.
 class FullScreenMapScreen extends StatefulWidget {
   final List<PlaceModel> places;
-  final double? userLat;
-  final double? userLng;
+  final double userLat;
+  final double userLng;
 
+  final bool manual;
   const FullScreenMapScreen({
     super.key,
     required this.places,
-    this.userLat,
-    this.userLng,
+    required this.manual, required this.userLat,
+    required this.userLng,
   });
 
   @override
@@ -30,7 +31,6 @@ class FullScreenMapScreen extends StatefulWidget {
 
 class _FullScreenMapScreenState extends State<FullScreenMapScreen> {
   final Completer<GoogleMapController> _controller = Completer();
-  GoogleMapController? _mapController;
 
   late LatLng _userPosition;
   Set<Marker> _markers = {};
@@ -40,41 +40,21 @@ class _FullScreenMapScreenState extends State<FullScreenMapScreen> {
   void initState() {
     super.initState();
     _userPosition = LatLng(
-      widget.userLat ?? LocationService.defaultLat,
-      widget.userLng ?? LocationService.defaultLng,
+      widget.userLat,
+      widget.userLng,
     );
     _buildMarkers();
-    AppTheme.themeNotifier.addListener(_applyMapStyle);
   }
 
-  @override
-  void dispose() {
-    AppTheme.themeNotifier.removeListener(_applyMapStyle);
-    super.dispose();
-  }
 
   void _buildMarkers() {
     final markers = <Marker>{};
-
-    // Kullanıcı Konum Pin'i
-    markers.add(
-      Marker(
-        markerId: const MarkerId('user_location'),
-        position: _userPosition,
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-        infoWindow: const InfoWindow(
-          title: 'Konumunuz',
-          snippet: 'Anlık bulunduğunuz yer',
-        ),
-        zIndexInt: 10,
-      ),
-    );
 
     // Eczane ve Hastane Pin'leri
     for (final place in widget.places) {
       final isPharmacy = place.isPharmacy;
       final hue = isPharmacy
-          ? BitmapDescriptor.hueRed
+          ? (place.isOnDuty ? BitmapDescriptor.hueRed : BitmapDescriptor.hueGreen)
           : BitmapDescriptor.hueCyan;
 
       markers.add(
@@ -127,17 +107,16 @@ class _FullScreenMapScreenState extends State<FullScreenMapScreen> {
         children: [
           // Tam Ekran Google Haritası
           GoogleMap(
+              style: Theme.of(context).brightness == Brightness.dark ? _darkMapStyle : null,
             initialCameraPosition: CameraPosition(
               target: _userPosition,
               zoom: 14.2,
             ),
             onMapCreated: (controller) {
               _controller.complete(controller);
-              _mapController = controller;
-              _applyMapStyle();
             },
             markers: _markers,
-            myLocationEnabled: true,
+            myLocationEnabled: !widget.manual,
             myLocationButtonEnabled: false,
             zoomControlsEnabled: false,
             mapToolbarEnabled: false,
@@ -287,13 +266,8 @@ class _FullScreenMapScreenState extends State<FullScreenMapScreen> {
                               : AppColors.primaryGradient,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          _selectedPlace!.isPharmacy
-                              ? Icons.local_pharmacy_rounded
-                              : Icons.local_hospital_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
+                        child: Center(child:HealthIcon(pharmacy:_selectedPlace!.isPharmacy,duty:_selectedPlace!.isOnDuty,
+                          color: Colors.white,size:26)),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -343,20 +317,6 @@ class _FullScreenMapScreenState extends State<FullScreenMapScreen> {
         ],
       ),
     );
-  }
-
-  Future<void> _applyMapStyle() async {
-    final controller = _mapController;
-    if (controller == null) return;
-
-    try {
-      final isDark = AppTheme.themeNotifier.value == ThemeMode.dark;
-      if (isDark) {
-        await controller.setMapStyle(_darkMapStyle);
-      } else {
-        await controller.setMapStyle(null);
-      }
-    } catch (_) {}
   }
 
   static const String _darkMapStyle = '''

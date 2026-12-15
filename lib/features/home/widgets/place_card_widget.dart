@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../models/place_model.dart';
+import '../../common/widgets/appointment.dart';
+import '../../common/widgets/glass_panel.dart';
+import '../../common/widgets/health_icon.dart';
 
 class PlaceCardWidget extends StatelessWidget {
   final PlaceModel place;
   final String? badgeText;
   final VoidCallback? onTap;
-
   const PlaceCardWidget({
     super.key,
     required this.place,
@@ -17,315 +17,122 @@ class PlaceCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.07),
-              blurRadius: 20,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: Border.all(
-            color: place.isPharmacy
-                ? AppColors.emergencyRed.withValues(alpha: 0.15)
-                : AppColors.primaryBlue.withValues(alpha: 0.12),
-            width: 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Üst bölüm: İkon + Başlık + Mesafe
-            Padding(
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final accent = place.isOnDuty
+        ? (dark ? const Color(0xffff9298) : const Color(0xffbc3446))
+        : place.isPharmacy
+        ? (dark ? const Color(0xff77ddca) : const Color(0xff006e62))
+        : (dark ? const Color(0xff80caff) : const Color(0xff1265aa));
+    final status = place.isOnDuty
+        ? accent
+        : place.isOpen == true
+        ? (dark ? const Color(0xff69dfb3) : const Color(0xff007452))
+        : muted;
+    final appointment = Appointment.forPlace(place);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassPanel(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildIcon(),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: .11),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: HealthIcon(
+                          pharmacy: place.isPharmacy,
+                          duty: place.isOnDuty,
+                          color: accent,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                place.name,
-                                style: AppTextStyles.titleLarge.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                            Text(
+                              place.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -.35,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            _buildStatusBadge(),
+                            if (place.address.isNotEmpty)
+                              Text(
+                                place.address,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 15, color: muted),
+                              ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          place.typeLabel,
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: place.isPharmacy
-                                ? AppColors.emergencyRed
-                                : AppColors.primaryBlue,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (place.branches.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            place.branches.take(2).join(' • '),
-                            style: AppTextStyles.bodySmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: muted, size: 20),
+                    ],
                   ),
-                ],
-              ),
-            ),
-
-            // Öneri rozeti (semptom seçildiyse)
-            if (badgeText != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF1565C0), Color(0xFF00897B)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  if (badgeText != null) Text(badgeText!),
+                  if (place.branches.isNotEmpty)
+                    Text(place.branches.take(2).join(' · ')),
+                  const SizedBox(height: 12),
+                  Divider(height: 1, color: muted.withValues(alpha: .13)),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.verified_rounded,
-                        color: Colors.white,
-                        size: 12,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        badgeText!,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          place.statusLabel,
+                          style: TextStyle(
+                            color: status,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: .45,
+                          ),
                         ),
                       ),
+                      if (place.distanceKm.isFinite)
+                        Text(
+                          place.distanceText,
+                          style: TextStyle(color: muted, fontSize: 15),
+                        ),
+                      if (place.rating > 0)
+                        Text(
+                          '★ ${place.rating.toStringAsFixed(1)} (${place.reviewsCount})',
+                          style: TextStyle(color: muted, fontSize: 12),
+                        ),
+                      if (appointment != null)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: accent,
+                            backgroundColor: accent.withValues(alpha: .09),
+                          ),
+                          onPressed: () => appointment.open(context),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                          label: Text(appointment.label),
+                        ),
                     ],
-                  ),
-                ),
-              ),
-
-            const SizedBox(height: 10),
-
-            // Adres
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.location_on_outlined,
-                    size: 14,
-                    color: AppColors.textTertiary,
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      place.address,
-                      style: AppTextStyles.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ),
                 ],
               ),
             ),
-
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-
-            // Alt satır: Puan + Mesafe + Çalışma saati
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              child: Row(
-                children: [
-                  // Yıldız puanı veya Değerlendirme Yok
-                  if (place.rating > 0) ...[
-                    Icon(
-                      Icons.star_rounded,
-                      color: AppColors.starGold,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      place.rating.toStringAsFixed(1),
-                      style: AppTextStyles.titleSmall.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (place.reviewsCount > 0) ...[
-                      const SizedBox(width: 3),
-                      Text(
-                        '(${_formatCount(place.reviewsCount)})',
-                        style: AppTextStyles.labelSmall,
-                      ),
-                    ],
-                  ] else ...[
-                    Icon(
-                      Icons.star_outline_rounded,
-                      color: AppColors.textTertiary,
-                      size: 15,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Değerlendirme Yok',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textTertiary,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(width: 14),
-
-                  // Mesafe
-                  Container(
-                    width: 1,
-                    height: 14,
-                    color: AppColors.divider,
-                  ),
-                  const SizedBox(width: 14),
-                  Icon(
-                    Icons.directions_walk_rounded,
-                    size: 15,
-                    color: AppColors.teal,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    place.distanceText,
-                    style: AppTextStyles.titleSmall.copyWith(
-                      color: AppColors.teal,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  // Çalışma durumu
-                  if (place.isOnDuty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.emergencyRedSurface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.emergencyRed.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.emergencyRed,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'NÖBETÇİ',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.emergencyRed,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: place.isOpen
-                            ? AppColors.greenSurface
-                            : AppColors.divider,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        place.isOpen ? 'AÇIK' : 'KAPALI',
-                        style: AppTextStyles.caption.copyWith(
-                          color: place.isOpen
-                              ? AppColors.openGreen
-                              : AppColors.textTertiary,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
-  }
-
-  Widget _buildIcon() {
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: place.isPharmacy
-            ? AppColors.pharmacyGradient
-            : AppColors.primaryGradient,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: (place.isPharmacy ? AppColors.emergencyRed : AppColors.primaryBlue)
-                .withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Icon(
-        place.isPharmacy
-            ? Icons.local_pharmacy_rounded
-            : Icons.local_hospital_rounded,
-        color: Colors.white,
-        size: 26,
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge() {
-    if (place.isOnDuty) {
-      return const SizedBox.shrink();
-    }
-    return const SizedBox.shrink();
-  }
-
-  String _formatCount(int count) {
-    if (count >= 1000) {
-      return '${(count / 1000).toStringAsFixed(1)}B';
-    }
-    return count.toString();
   }
 }

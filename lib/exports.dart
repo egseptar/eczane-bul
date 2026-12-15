@@ -14,7 +14,6 @@ export 'core/services/data_service.dart';
 export 'models/place_model.dart';
 export 'models/review_model.dart';
 
-export 'data/dummy_data.dart';
 
 export 'features/home/screens/home_screen.dart';
 export 'features/home/widgets/search_bar_widget.dart';

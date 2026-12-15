@@ -1,11 +1,11 @@
 {
-    "name": "eczane_bul",
-    "short_name": "eczane_bul",
+    "name": "Cepte Sağlık",
+    "short_name": "Cepte Sağlık",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Yakındaki eczaneleri, nöbetçi eczaneleri ve hastaneleri bulun.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

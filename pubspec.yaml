@@ -34,8 +34,17 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Source Sans 3
+      fonts:
+        - asset: assets/fonts/SourceSans3.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
   assets:
     - assets/images/
+    - assets/fonts/OFL.txt
+    - assets/fonts/SourceSans3-OFL.txt
     - assets/icons/
 
 flutter_launcher_icons:
