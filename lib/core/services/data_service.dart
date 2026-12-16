@@ -99,7 +99,7 @@ class DataService {
   }
 
   static bool matchesDistrict(District area, AddressResult resolved) {
-    final normalize = PlacesService.normalizeText;
+    const normalize = PlacesService.normalizeText;
     return !resolved.isUnknown &&
         normalize(
               resolved.city.replaceAll('Province', '').replaceAll(' İli', ''),

@@ -411,7 +411,11 @@ class PlaceDetails {
       longitude: longitude,
       workingHours: weekdayText?.isNotEmpty == true
           ? weekdayText!.join('\n')
-          : isOpenNow == null ? null : (isOpenNow ? 'Açık' : 'Kapalı'),
+          : switch (isOpenNow) {
+              true => 'Açık',
+              false => 'Kapalı',
+              null => null,
+            },
     );
   }
 }

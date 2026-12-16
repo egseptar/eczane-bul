@@ -26,7 +26,7 @@ class _SymptomScreenState extends State<SymptomScreen> {
   Widget build(BuildContext context) {
     final item = selected;
     final theme = Theme.of(context);
-    final normalize = PlacesService.normalizeText;
+    const normalize = PlacesService.normalizeText;
     final matches = guide
         .where(
           (entry) => normalize(

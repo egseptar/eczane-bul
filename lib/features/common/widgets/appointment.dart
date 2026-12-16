@@ -34,14 +34,16 @@ class Appointment {
         uri,
         mode: LaunchMode.externalApplication,
         webOnlyWindowName: '_blank',
-      ))
+      )) {
         return;
+      }
     } catch (_) {
       // Platform tarayıcıyı açamıyorsa kullanıcıya hedefi bildir.
     }
-    if (context.mounted)
+    if (context.mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('${uri.host} açılamadı.')));
+    }
   }
 }

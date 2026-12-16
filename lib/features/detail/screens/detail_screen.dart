@@ -54,7 +54,9 @@ class _DetailScreenState extends State<DetailScreen>
   Future<void> _loadPhone() async {
     final item = widget.place;
     if (!ApiConstants.configured || item.isOnDuty || item.phone.isNotEmpty ||
-        item.id.startsWith('place_')) return;
+        item.id.startsWith('place_')) {
+      return;
+    }
     final details = await PlacesService.instance.getPlaceDetails(item.id);
     if (mounted && details != null && details.phone.isNotEmpty) {
       setState(() => _phone = details.phone);

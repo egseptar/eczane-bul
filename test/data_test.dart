@@ -1,10 +1,28 @@
 import 'dart:async';
 import 'package:eczane_bul/core/services/data_service.dart';
 import 'package:eczane_bul/core/services/location_service.dart';
+import 'package:eczane_bul/core/services/places_service.dart';
 import 'package:eczane_bul/models/place_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Saat listesi yokken açık, kapalı ve bilinmeyen durumlar korunur', () {
+    for (final entry in const <bool?, String?>{
+      true: 'Açık',
+      false: 'Kapalı',
+      null: null,
+    }.entries) {
+      final details = PlaceDetails(
+        name: 'Test', address: '', phone: '', isOpenNow: entry.key,
+      );
+      final place = details.toPlaceModel(
+        id: 'test', type: PlaceType.pharmacy, latitude: 39, longitude: 32,
+      );
+      expect(place.isOpen, entry.key);
+      expect(place.workingHours, entry.value);
+    }
+  });
+
   test('Açık eczane nöbetçi veya 24 saat açık sayılmaz', () {
     final place = PlaceModel.fromJson({
       'opening_hours': {'open_now': true},
