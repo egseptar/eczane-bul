@@ -35,9 +35,14 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    - family: Source Sans 3
+    - family: Cepte Sans
       fonts:
-        - asset: assets/fonts/SourceSans3.ttf
+        - asset: assets/fonts/CepteSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/CepteSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/CepteSans-Bold.ttf
+          weight: 700
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf

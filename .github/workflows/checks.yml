@@ -5,6 +5,8 @@ permissions:
 jobs:
   flutter:
     runs-on: ubuntu-latest
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -29,9 +31,19 @@ jobs:
           if-no-files-found: error
       - run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
         if: success() || failure()
-      - id: web
+      - id: api
+        name: Veri sunucusu ayarını kontrol et
         if: "!cancelled() && steps.dependencies.outcome == 'success'"
-        run: flutter build web --no-pub
+        run: |
+          if [[ -z "$API_BASE_URL" ]]; then
+            echo "::warning::API_BASE_URL tanımlı değil. Canlı arama yerine Google Haritalar bağlantısı gösterilecek."
+          elif [[ ! "$API_BASE_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ ]]; then
+            echo "::error::API_BASE_URL geçerli bir HTTPS kök adresi olmalı."
+            exit 1
+          fi
+      - id: web
+        if: "!cancelled() && steps.dependencies.outcome == 'success' && steps.api.outcome == 'success'"
+        run: flutter build web --no-pub --dart-define="API_BASE_URL=$API_BASE_URL"
       - uses: actions/upload-artifact@v6
         if: "!cancelled() && steps.web.outcome == 'success'"
         with:
@@ -39,13 +51,13 @@ jobs:
           path: build/web/
           if-no-files-found: error
       - uses: actions/setup-java@v5
-        if: "!cancelled() && steps.dependencies.outcome == 'success'"
+        if: "!cancelled() && steps.dependencies.outcome == 'success' && steps.api.outcome == 'success'"
         with:
           distribution: temurin
           java-version: '17'
       - id: apk
-        if: "!cancelled() && steps.dependencies.outcome == 'success'"
-        run: flutter build apk --debug --no-pub
+        if: "!cancelled() && steps.dependencies.outcome == 'success' && steps.api.outcome == 'success'"
+        run: flutter build apk --debug --no-pub --dart-define="API_BASE_URL=$API_BASE_URL"
       - uses: actions/upload-artifact@v6
         if: "!cancelled() && steps.apk.outcome == 'success'"
         with:

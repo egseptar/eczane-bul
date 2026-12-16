@@ -9,13 +9,17 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Cepte Sağlık',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      home: FutureBuilder<bool>(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: PreferenceService.instance.theme,
+      builder: (context, mode, home) => MaterialApp(
+        title: 'Cepte Sağlık',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: mode,
+        home: home,
+      ),
+      child: FutureBuilder<bool>(
         future: PreferenceService.instance.isFirstLaunch(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {

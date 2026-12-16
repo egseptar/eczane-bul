@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'app/app.dart';
+import 'core/services/preference_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,5 +31,6 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
+  await PreferenceService.instance.restoreTheme();
   runApp(const App());
 }

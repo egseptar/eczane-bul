@@ -63,28 +63,28 @@ class AppTextStyles {
         height: 1.5,
       );
 
-  static TextStyle get bodyLarge => TextStyle(fontFamily: 'Source Sans 3',
+  static TextStyle get bodyLarge => TextStyle(fontFamily: 'Cepte Sans',
         fontSize: 16,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
         color: AppColors.textPrimary,
         height: 1.55,
       );
 
-  static TextStyle get bodyMedium => TextStyle(fontFamily: 'Source Sans 3',
+  static TextStyle get bodyMedium => TextStyle(fontFamily: 'Cepte Sans',
         fontSize: 16,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
         color: AppColors.textPrimary,
         height: 1.55,
       );
 
-  static TextStyle get bodySmall => TextStyle(fontFamily: 'Source Sans 3',
+  static TextStyle get bodySmall => TextStyle(fontFamily: 'Cepte Sans',
         fontSize: 14,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
         color: AppColors.textSecondary,
         height: 1.5,
       );
 
-  static TextStyle get labelLarge => TextStyle(fontFamily: 'Source Sans 3',
+  static TextStyle get labelLarge => TextStyle(fontFamily: 'Cepte Sans',
         fontSize: 16,
         fontWeight: FontWeight.w500,
         color: AppColors.textPrimary,
@@ -92,7 +92,7 @@ class AppTextStyles {
         height: 1.4,
       );
 
-  static TextStyle get labelMedium => TextStyle(fontFamily: 'Source Sans 3',
+  static TextStyle get labelMedium => TextStyle(fontFamily: 'Cepte Sans',
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: AppColors.textSecondary,
@@ -100,7 +100,7 @@ class AppTextStyles {
         height: 1.4,
       );
 
-  static TextStyle get labelSmall => TextStyle(fontFamily: 'Source Sans 3',
+  static TextStyle get labelSmall => TextStyle(fontFamily: 'Cepte Sans',
         fontSize: 13,
         fontWeight: FontWeight.w500,
         color: AppColors.textSecondary,
@@ -108,9 +108,9 @@ class AppTextStyles {
         height: 1.4,
       );
 
-  static TextStyle get caption => TextStyle(fontFamily: 'Source Sans 3',
+  static TextStyle get caption => TextStyle(fontFamily: 'Cepte Sans',
         fontSize: 12,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
         color: AppColors.textTertiary,
         letterSpacing: 0.2,
         height: 1.4,

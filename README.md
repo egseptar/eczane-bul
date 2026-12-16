@@ -35,6 +35,8 @@ GitHub Actions içindeki **Uygulama kontrolleri** iş akışı push, pull reques
 
 ### Canlı veriyi etkinleştirme
 
+GitHub Actions için **Settings → Secrets and variables → Actions → Variables** altında `API_BASE_URL` depo değişkenine yayımlanmış sunucunun HTTPS kök adresini girin. Ardından iş akışını yeniden çalıştırıp yeni APK’yı yükleyin. Adres derleme sırasında uygulamaya eklenir. Buraya sağlayıcı anahtarı yazmayın. Adres verilmezse hastane ve eczane listeleri yerine harici Google Haritalar araması sunulur. Harita sonucu nöbeti doğrulamaz.
+
 Anahtar olmadan uygulama arayüzü açılır. Veri kaynağı yokken örnek sonuç gösterilmez. Önce eski sürümlerde paylaşılmış anahtarları sağlayıcı konsollarından iptal edip yenileyin. Git geçmişinde kalmış olabilirler.
 
 1. `server/worker.mjs` bir Cloudflare Worker modülüdür. `server/wrangler.toml` için kendi HTTPS alan adınızı ve rotanızı ayarlayın. Varsayılan herkese açık önizleme kapalıdır. Yayın öncesi erişim kontrolü, istek sınırı ve sağlayıcı kotaları tanımlayın. İstek adresleri konum içerebilir, erişim günlüklerinde sorgu dizelerini saklamayın.
@@ -49,7 +51,7 @@ Mobil harita için ayrıca `--dart-define=MAPS_ENABLED=true` kullanın. Android�
 
 Web sürümünde yerleşik harita kapalıdır. Cihaz adres çözümlemeyi desteklemiyorsa nöbet verisini il ve ilçe yazarak sorgulayın. Merkez doğrulanmadığında mesafe gösterilmez. Sunucu veya cihaz hatası durumunda gitmeden önce eczaneyi arayarak teyit edin.
 
-Başlıklarda [Inter](https://github.com/google/fonts/tree/main/ofl/inter), metinlerde [Source Sans 3](https://github.com/google/fonts/tree/main/ofl/sourcesans3) kullanılır. Lisansları `assets/fonts/OFL.txt` ve `assets/fonts/SourceSans3-OFL.txt` dosyalarındadır.
+Başlıklarda [Inter](https://github.com/google/fonts/tree/main/ofl/inter), metinlerde [Source Sans 3](https://github.com/google/fonts/tree/main/ofl/sourcesans3) yazı tipinden türetilen Cepte Sans (500, 600 ve 700) kullanılır. Menü → Görünüm varsayılan olarak sistem temasını izler. Açık veya Koyu seçimi cihazda saklanır. Lisansları `assets/fonts/OFL.txt` ve `assets/fonts/SourceSans3-OFL.txt` dosyalarındadır.
 
 ### Şikâyet rehberi
 

@@ -1,3 +1,5 @@
+import 'package:eczane_bul/core/services/preference_service.dart';
+import 'package:eczane_bul/core/theme/app_colors.dart';
 import 'package:eczane_bul/features/symptom/screens/symptom_screen.dart';
 import 'package:eczane_bul/features/common/widgets/health_icon.dart';
 import 'package:eczane_bul/core/services/data_service.dart';
@@ -47,14 +49,59 @@ void main() {
   });
 
   setUpAll(() async {
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
     final loader = FontLoader('Inter')
       ..addFont(rootBundle.load('assets/fonts/Inter.ttf'));
     await loader.load();
-    final body = FontLoader('Source Sans 3')
-      ..addFont(rootBundle.load('assets/fonts/SourceSans3.ttf'));
+    final body = FontLoader('Cepte Sans')
+      ..addFont(rootBundle.load('assets/fonts/CepteSans-Medium.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/CepteSans-SemiBold.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/CepteSans-Bold.ttf'));
     await body.load();
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('Sistem teması değiştirilebilir ve tercih saklanır', (tester) async {
+    SharedPreferences.setMockInitialValues({'is_first_launch_v1': false});
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final prefs = PreferenceService.instance;
+    addTearDown(() => prefs.theme.value = ThemeMode.system);
+    await tester.pumpWidget(const RepaintBoundary(key: boundary, child: App()));
+    await tester.pumpAndSettle();
+    Brightness current() => Theme.of(tester.element(find.text('Menü'))).brightness;
+    expect(current(), Brightness.dark);
+    expect(find.text('Google Haritalar’da ara'), findsOneWidget);
+    expect(find.text('Konum izinlerini kontrol et'), findsNothing);
+    await capture(tester, 'home-dark');
+    await tester.tap(find.text('Menü'));
+    await tester.pumpAndSettle();
+    await capture(tester, 'settings-dark');
+    Future<void> choose(String name) async {
+      await tester.tap(find.byType(DropdownButtonFormField<ThemeMode>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+    await choose('Açık');
+    expect(current(), Brightness.light);
+    expect(AppColors.isDark, isFalse);
+    expect((await SharedPreferences.getInstance()).getString('theme_mode'), 'light');
+    prefs.theme.value = ThemeMode.system;
+    await prefs.restoreTheme();
+    await tester.pumpAndSettle();
+    expect(current(), Brightness.light);
+    await choose('Koyu');
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(current(), Brightness.dark);
+    await choose('Sistem');
+    expect(current(), Brightness.light);
+  });
 
   testWidgets('İlk açılış tanıtımı gösterir', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));

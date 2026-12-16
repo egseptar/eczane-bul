@@ -1,3 +1,4 @@
+import '../../../core/services/preference_service.dart';
 import '../../symptom/screens/symptom_screen.dart';
 import '../widgets/district_dialog.dart';
 import '../../../core/constants/api_constants.dart';
@@ -39,7 +40,7 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.load, this.entryTime});
   final DateTime? entryTime;
   final Future<DataResult> Function({District? area, required bool dutyOnly})?
-  load;
+      load;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -102,7 +103,14 @@ class _HomeScreenState extends State<HomeScreen>
 
   // ─── Veri Yükleme ───────────────────────
 
+  bool get _missingApi => widget.load == null && !ApiConstants.configured;
+
   Future<void> _loadData() async {
+    if (_missingApi) {
+      setState(() => _isLoading = false);
+      _animController.value = 1;
+      return;
+    }
     if (!mounted) return;
     setState(() => _isLoading = true);
 
@@ -230,12 +238,10 @@ class _HomeScreenState extends State<HomeScreen>
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        systemNavigationBarColor: isDark
-            ? const Color(0xFF1E2638)
-            : Colors.white,
-        systemNavigationBarIconBrightness: isDark
-            ? Brightness.light
-            : Brightness.dark,
+        systemNavigationBarColor:
+            isDark ? const Color(0xFF1E2638) : Colors.white,
+        systemNavigationBarIconBrightness:
+            isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: Theme.of(context).colorScheme.background,
@@ -324,10 +330,9 @@ class _HomeScreenState extends State<HomeScreen>
                       name,
                       style: TextStyle(
                         color: color,
-                        fontSize: 11,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                        fontSize: 13,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
                   ),
@@ -419,10 +424,10 @@ class _HomeScreenState extends State<HomeScreen>
                                 _area != null
                                     ? '${_area!.district}, ${_area!.city}'
                                     : _isLoading
-                                    ? 'Konum aranıyor'
-                                    : _userLat == null
-                                    ? 'İl / ilçe seç'
-                                    : 'Cihaz konumu',
+                                        ? 'Konum aranıyor'
+                                        : _userLat == null
+                                            ? 'İl / ilçe seç'
+                                            : 'Cihaz konumu',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 13),
@@ -436,31 +441,34 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
               ),
-              GlassPanel(
-                child: IconButton(
-                  tooltip: 'Konumumu kullan',
-                  onPressed: () {
-                    _area = null;
-                    _loadData();
-                  },
-                  icon: const Icon(Icons.my_location_rounded, size: 21),
+              if (!_missingApi) ...[
+                GlassPanel(
+                  child: IconButton(
+                    tooltip: 'Konumumu kullan',
+                    onPressed: () {
+                      _area = null;
+                      _loadData();
+                    },
+                    icon: const Icon(Icons.my_location_rounded, size: 21),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              GlassPanel(
-                child: IconButton(
-                  tooltip: 'Yenile',
-                  onPressed: _isLoading ? null : _loadData,
-                  icon: const Icon(Icons.refresh_rounded, size: 22),
+                const SizedBox(width: 8),
+                GlassPanel(
+                  child: IconButton(
+                    tooltip: 'Yenile',
+                    onPressed: _isLoading ? null : _loadData,
+                    icon: const Icon(Icons.refresh_rounded, size: 22),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
-          SearchBarWidget(
-            controller: _searchController,
-            onChanged: (q) => setState(() => _searchQuery = q),
-          ),
+          if (!_missingApi)
+            SearchBarWidget(
+              controller: _searchController,
+              onChanged: (q) => setState(() => _searchQuery = q),
+            ),
         ],
       ),
     );
@@ -478,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 children: [
-                  if (_area != null)
+                  if (!_missingApi && _area != null)
                     Text(
                       '${_area!.district}, ${_area!.city} • ${_userLat == null ? "Merkez doğrulanamadı" : "Mesafeler ilçe merkezinden"}',
                     ),
@@ -498,7 +506,10 @@ class _HomeScreenState extends State<HomeScreen>
                         },
                       ),
                     ),
-                  if (!kIsWeb && _userLat == null && _area == null)
+                  if (!_missingApi &&
+                      !kIsWeb &&
+                      _userLat == null &&
+                      _area == null)
                     TextButton(
                       onPressed: Geolocator.openAppSettings,
                       child: const Text('Konum izinlerini kontrol et'),
@@ -541,7 +552,8 @@ class _HomeScreenState extends State<HomeScreen>
             ),
 
           // Liste başlığı
-          SliverToBoxAdapter(child: _buildListHeader(places.length)),
+          if (!_missingApi)
+            SliverToBoxAdapter(child: _buildListHeader(places.length)),
 
           // Boş durum veya liste
           places.isEmpty
@@ -717,6 +729,28 @@ class _HomeScreenState extends State<HomeScreen>
   //  Boş Durum
   // ─────────────────────────────────────────
 
+  Future<void> _openMapsSearch() async {
+    final type = _activeTab == NavTab.hospital
+        ? 'hastane'
+        : _dutyOnly
+            ? 'nöbetçi eczane'
+            : 'eczane';
+    final area = _area;
+    final query = area == null ? type : '$type ${area.district} ${area.city}';
+    final url = Uri.https(
+        'www.google.com', '/maps/search/', {'api': '1', 'query': query});
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // Tarayıcı veya harita uygulaması kurulu olmayabilir.
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Google Haritalar açılamadı.')),
+      );
+    }
+  }
+
   Widget _buildEmptyState() {
     final isHospitalTab = _activeTab == NavTab.hospital;
 
@@ -728,22 +762,25 @@ class _HomeScreenState extends State<HomeScreen>
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: isHospitalTab
-                  ? AppColors.primaryBlue.withValues(alpha: 0.12)
-                  : AppColors.primaryBlueSurface,
+              color:
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isHospitalTab
                   ? Icons.local_hospital_outlined
                   : Icons.search_off_rounded,
-              color: AppColors.primaryBlue,
+              color: Theme.of(context).colorScheme.primary,
               size: 36,
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            isHospitalTab ? 'Hastane sonucu yok' : 'Sonuç bulunamadı',
+            _missingApi
+                ? 'Canlı arama bu sürümde ayarlı değil'
+                : isHospitalTab
+                    ? 'Hastane sonucu yok'
+                    : 'Sonuç bulunamadı',
             style: AppTextStyles.headlineSmall.copyWith(
               fontWeight: FontWeight.w800,
               fontSize: 16,
@@ -752,15 +789,18 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            _userLat == null && !(_area != null && _dutyOnly && !isHospitalTab)
-                ? (_area == null
-                      ? 'Konum alınamadı. GPS ve izinleri kontrol edin veya il ve ilçe seçin.'
-                      : 'Bölge doğrulanamadı. İl ve ilçe adlarını kontrol edin.')
-                : _searchQuery.isNotEmpty
-                ? 'Arama metnini değiştirmeyi deneyin.'
-                : !ApiConstants.configured
-                ? 'Bu arama için veri servisi yapılandırılmamış.'
-                : 'Güncel kayıt alınamadı. Bağlantınızı kontrol edip yeniden deneyin.',
+            _missingApi
+                ? (_dutyOnly && !isHospitalTab
+                    ? 'Google Haritalar nöbet bilgisini doğrulamaz. Gitmeden önce eczaneyi arayın.'
+                    : 'Bu sürümde veri sunucusu tanımlanmamış. Google Haritalar üzerinden arayabilirsiniz.')
+                : _userLat == null &&
+                        !(_area != null && _dutyOnly && !isHospitalTab)
+                    ? (_area == null
+                        ? 'Konum alınamadı. GPS ve izinleri kontrol edin veya il ve ilçe seçin.'
+                        : 'Bölge doğrulanamadı. İl ve ilçe adlarını kontrol edin.')
+                    : _searchQuery.isNotEmpty
+                        ? 'Arama metnini değiştirmeyi deneyin.'
+                        : 'Güncel kayıt alınamadı. Bağlantınızı kontrol edip yeniden deneyin.',
             style: AppTextStyles.bodySmall.copyWith(
               color: AppColors.textSecondary,
             ),
@@ -768,12 +808,13 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: _loadData,
-            icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: const Text('Yeniden Ara'),
+            onPressed: _missingApi ? _openMapsSearch : _loadData,
+            icon: Icon(_missingApi ? Icons.open_in_new : Icons.refresh_rounded,
+                size: 18),
+            label:
+                Text(_missingApi ? 'Google Haritalar’da ara' : 'Yeniden Ara'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primaryBlue,
-              side: const BorderSide(color: AppColors.primaryBlue),
+              foregroundColor: Theme.of(context).colorScheme.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -849,19 +890,20 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryBlue.withValues(
-                      alpha: isDark ? 0.2 : 0.1,
-                    ),
+                    color: Theme.of(context).colorScheme.primary.withValues(
+                          alpha: isDark ? 0.2 : 0.1,
+                        ),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.settings_outlined,
-                    color: AppColors.primaryBlue,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
-                Column(
+                Expanded(
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -877,8 +919,8 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                       ),
                     ),
                   ],
-                ),
-                const Spacer(),
+                )),
+                const SizedBox(width: 6),
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
                   child: Container(
@@ -901,15 +943,33 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
             const Divider(height: 1),
             const SizedBox(height: 16),
 
-            ListTile(
-              leading: Icon(
-                isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-              ),
-              title: const Text('Görünüm'),
-              subtitle: Text(
-                'Sistem ayarına göre · ${isDark ? "Koyu" : "Açık"}',
+            ValueListenableBuilder<ThemeMode>(
+              valueListenable: PreferenceService.instance.theme,
+              builder: (context, mode, _) => DropdownButtonFormField<ThemeMode>(
+                value: mode,
+                decoration: const InputDecoration(labelText: 'Görünüm'),
+                items: const [
+                  DropdownMenuItem(
+                      value: ThemeMode.system, child: Text('Sistem')),
+                  DropdownMenuItem(value: ThemeMode.light, child: Text('Açık')),
+                  DropdownMenuItem(value: ThemeMode.dark, child: Text('Koyu')),
+                ],
+                onChanged: (value) async {
+                  if (value == null) return;
+                  try {
+                    await PreferenceService.instance.selectTheme(value);
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Tema tercihi kaydedilemedi.')),
+                      );
+                    }
+                  }
+                },
               ),
             ),
+            const SizedBox(height: 16),
             // ── Hukuki Metinler & Yasal Bağlantılar (Apple Guideline) ──
             Container(
               decoration: BoxDecoration(
@@ -932,14 +992,14 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryBlue.withValues(
-                          alpha: isDark ? 0.2 : 0.1,
-                        ),
+                        color: Theme.of(context).colorScheme.primary.withValues(
+                              alpha: isDark ? 0.2 : 0.1,
+                            ),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.privacy_tip_outlined,
-                        color: AppColors.primaryBlue,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 20,
                       ),
                     ),
@@ -954,13 +1014,13 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                       'Kişisel veri ve konum politikasını inceleyin',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondary,
-                        fontSize: 11,
+                        fontSize: 13,
                       ),
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.open_in_new_rounded,
                       size: 18,
-                      color: AppColors.primaryBlue,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.vertical(
@@ -991,14 +1051,14 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryBlue.withValues(
-                          alpha: isDark ? 0.2 : 0.1,
-                        ),
+                        color: Theme.of(context).colorScheme.primary.withValues(
+                              alpha: isDark ? 0.2 : 0.1,
+                            ),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.description_outlined,
-                        color: AppColors.primaryBlue,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 20,
                       ),
                     ),
@@ -1013,13 +1073,13 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                       'Uygulama kullanım şartları ve kurallar',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondary,
-                        fontSize: 11,
+                        fontSize: 13,
                       ),
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.open_in_new_rounded,
                       size: 18,
-                      color: AppColors.primaryBlue,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.vertical(
@@ -1051,7 +1111,7 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.verified_user_outlined,
                     color: AppColors.green,
                     size: 20,
@@ -1073,7 +1133,7 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                           'Bu uygulama kamuya açık nöbetçi eczane ve acil servis verilerini haritada gösterir. Tıbbi teşhis koymaz veya tedavi sunmaz. Tıbbi kararlarınız için daima doktorunuza danışın.',
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.textSecondary,
-                            fontSize: 11,
+                            fontSize: 13,
                             height: 1.35,
                           ),
                         ),
@@ -1100,9 +1160,9 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.privacy_tip_outlined,
-                    color: AppColors.primaryBlue,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
@@ -1122,7 +1182,7 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                           'Adres için cihazın konum hizmetleri kullanılır. Sunucumuz yakın yerler için koordinatları Google Places ile, nöbet sorguları için il ve ilçeyi NosyAPI veya CollectAPI ile paylaşır.',
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.textSecondary,
-                            fontSize: 11,
+                            fontSize: 13,
                             height: 1.35,
                           ),
                         ),
@@ -1140,7 +1200,7 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
                 AppConstants.appName,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textTertiary,
-                  fontSize: 10.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1158,19 +1218,24 @@ class _FilterLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        HealthIcon(
-          pharmacy: true,
-          duty: duty,
-          color: Theme.of(context).colorScheme.onSurface,
-          size: 19,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            HealthIcon(
+              pharmacy: true,
+              duty: duty,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 19,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+                child: Text(duty ? 'Nöbetçi' : 'Yakındaki',
+                    style: TextStyle(
+                        fontFamily: 'Cepte Sans',
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface))),
+          ],
         ),
-        const SizedBox(width: 6),
-        Flexible(child: Text(duty ? 'Nöbetçi' : 'Yakındaki')),
-      ],
-    ),
-  );
+      );
 }
